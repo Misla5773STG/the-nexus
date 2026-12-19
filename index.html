@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>THE NEXUS — FIRST LIGHT</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:#e5ebff;
+ font-family:system-ui,sans-serif
+}
+main{max-width:700px;margin:auto;padding:16px}
+header{text-align:center;padding:20px 0}
+h1{font-size:23px;letter-spacing:3px;margin:8px}
+small{color:#9aa9c8}
+.avatar{
+ width:88px;height:88px;border-radius:50%;
+ margin:auto;display:grid;place-items:center;
+ font-size:42px;color:#b9ddff;
+ background:radial-gradient(circle,#354e85,#151c36);
+ border:2px solid #769cdb;
+ box-shadow:0 0 25px #4165ad55
+}
+select,input,button{
+ font:inherit;border:1px solid #34415e;
+ border-radius:10px;padding:12px;
+ color:#e5ebff;background:#182238
+}
+select{width:100%;margin-bottom:12px}
+button{background:#344d80;cursor:pointer}
+#chat{
+ height:42vh;min-height:220px;
+ overflow:auto;padding:12px;
+ border:1px solid #29344d;
+ border-radius:14px;background:#10182a
+}
+.msg{
+ padding:11px;margin:8px 0;
+ border-radius:12px;white-space:pre-wrap;
+ overflow-wrap:anywhere
+}
+.ai{background:#202d48;margin-right:12%}
+.user{background:#304675;margin-left:12%}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0}
+.tools{
+ display:flex;gap:8px;flex-wrap:wrap;
+ margin-top:12px
+}
+footer{
+ text-align:center;color:#8291af;
+ font-size:11px;margin:18px 0
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="avatar">✦</div>
+ <h1>THE NEXUS</h1>
+ <div>ASTRA — AG-01</div>
+ <small>FIRST LIGHT 0.1 | MOCK AI</small>
+</header>
+
+<select id="space">
+ <option value="REAL WORLD">REAL WORLD</option>
+ <option value="ASTRAEA">ASTRAEA</option>
+ <option value="SANDBOX">SANDBOX</option>
+</select>
+
+<div id="chat" aria-live="polite"></div>
+
+<form id="form">
+ <input id="message" placeholder="คุยกับ ASTRA..."
+ autocomplete="off" required>
+ <button type="submit">ส่ง</button>
+</form>
+
+<div class="tools">
+ <button id="backup">สำรองข้อมูล</button>
+ <button id="clear">ล้างประวัติพื้นที่นี้</button>
+</div>
+
+<footer>
+ PROJECT THE NEXUS<br>
+ LOCAL PROTOTYPE — NO AI API
+</footer>
+</main>
+
+<script>
+const KEY="nexus-first-light-01";
+const spaces=["REAL WORLD","ASTRAEA","SANDBOX"];
+let data={};
+try{
+ data=JSON.parse(localStorage.getItem(KEY)||"{}");
+ if(!data||typeof data!=="object") data={};
+}catch(e){data={};}
+
+for(const s of spaces){
+ if(!Array.isArray(data[s])) data[s]=[];
+}
+
+const space=document.getElementById("space");
+const chat=document.getElementById("chat");
+const message=document.getElementById("message");
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+ }catch(e){
+  alert("บันทึกข้อมูลไม่สำเร็จ กรุณาสำรองข้อมูล");
+ }
+}
+
+function bubble(role,text){
+ const el=document.createElement("div");
+ el.className="msg "+role;
+ el.textContent=(role==="ai"?"ASTRA: ":"คุณ: ")+text;
+ chat.appendChild(el);
+}
+
+function render(){
+ chat.replaceChildren();
+ const history=data[space.value];
+
+ if(!history.length){
+  bubble("ai","สวัสดีค่ะ ยินดีต้อนรับสู่ THE NEXUS ตอนนี้คุณอยู่ในพื้นที่ "+space.value+" ฉันคือ ASTRA รุ่นต้นแบบค่ะ");
+ }
+
+ for(const m of history){
+  bubble(m.role,m.text);
+ }
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function reply(text){
+ if(/สวัสดี|hello/i.test(text)){
+  return "สวัสดีค่ะ ASTRA พร้อมรับข้อความแล้ว";
+ }
+ if(/ชื่อ|who are you/i.test(text)){
+  return "ฉันคือ ASTRA รหัส AG-01 ผู้ช่วยหลักของ THE NEXUS ค่ะ";
+ }
+ if(/แคนอน|canon/i.test(text)){
+  return "ระบบต้นแบบจะไม่เปลี่ยนแคนนอนโดยไม่ได้รับอนุมัติค่ะ";
+ }
+ return "บันทึกข้อความของคุณในพื้นที่ "+space.value+" แล้วค่ะ ขณะนี้ฉันยังใช้ระบบ Mock AI และไม่ได้เชื่อมต่อโมเดลภายนอก";
+}
+
+document.getElementById("form")
+.addEventListener("submit",e=>{
+ e.preventDefault();
+ const text=message.value.trim();
+ if(!text)return;
+
+ data[space.value].push(
+  {role:"user",text,time:Date.now()},
+  {role:"ai",text:reply(text),time:Date.now()}
+ );
+ message.value="";
+ save();
+ render();
+});
+
+space.addEventListener("change",render);
+
+document.getElementById("clear").onclick=()=>{
+ if(confirm("ล้างประวัติเฉพาะพื้นที่ "+space.value+" หรือไม่?")){
+  data[space.value]=[];
+  save();
+  render();
+ }
+};
+
+document.getElementById("backup").onclick=()=>{
+ const backup={
+  version:"0.1",
+  agent:"AG-01",
+  exportedAt:new Date().toISOString(),
+  data
+ };
+ const blob=new Blob(
+  [JSON.stringify(backup,null,2)],
+  {type:"application/json"}
+ );
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="nexus-backup.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+render();
+</script>
+</body>
+</html>
